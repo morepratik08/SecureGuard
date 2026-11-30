@@ -6,6 +6,7 @@ import ProtectedRoute from './auth/ProtectedRoute.jsx'
 import AppShell from './components/layout/AppShell.jsx'
 import LoginPage from './pages/LoginPage.jsx'
 import ModulePage from './pages/ModulePage.jsx'
+import OperationsPage from './pages/OperationsPage.jsx'
 import AccessDeniedPage from './pages/AccessDeniedPage.jsx'
 import EmployeeListPage from './pages/EmployeeListPage.jsx'
 import EmployeeDetailsPage from './pages/EmployeeDetailsPage.jsx'
@@ -86,7 +87,7 @@ function AppRoutes() {
                 path={route.path.slice(1)}
                 element={(
                   <ProtectedRoute roles={route.roles}>
-                    <ModulePage route={route} />
+                    {['/payroll', '/invoices', '/reports'].includes(route.path) ? <OperationsPage key={route.path} route={route} /> : <ModulePage route={route} />}
                   </ProtectedRoute>
                 )}
               />
