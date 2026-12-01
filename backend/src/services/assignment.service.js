@@ -2,6 +2,7 @@ import prisma from '../config/prisma.js';
 import { HttpError } from '../utils/http-error.js';
 import { parseAccountId } from '../validators/account.validator.js';
 import { shiftDurationMinutes } from './shift.service.js';
+import { notifyGuard, notifySiteTeam } from './notification.service.js';
 
 function dayNumber(value) {
   const date = typeof value === 'string' ? new Date(`${value.slice(0, 10)}T00:00:00.000Z`) : value;
@@ -192,6 +193,8 @@ export async function createAssignment({ actorId, input }) {
         assigned_by: BigInt(actorId), start_date: input.start_date, end_date: input.end_date, status: 'ACTIVE',
       } });
       await tx.audit_logs.create({ data: { user_id: BigInt(actorId), action: 'ASSIGNMENT_CREATED', entity_type: 'ASSIGNMENT', entity_id: assignment.id, details: { guard_id: input.guard_id.toString(), site_id: input.site_id.toString(), shift_id: input.shift_id.toString() } } });
+      await notifyGuard(tx, input.guard_id, { title: 'New guard assignment', message: 'A new site and shift assignment has been added to your schedule.' });
+      await notifySiteTeam(tx, input.site_id, { title: 'Guard assignment created', message: 'A guard assignment was created for one of your sites.' }, { excludedUserId: actorId });
       return assignment;
     });
     return getAssignment({ role: 'ADMIN', id: actorId }, created.id.toString());
@@ -203,7 +206,7 @@ export async function updateAssignment({ actorId, assignmentId, input }) {
   if (!id) throw new HttpError(400, 'A valid assignment ID is required.');
   try {
     await prisma.$transaction(async (tx) => {
-      const initial = await tx.assignments.findUnique({ where: { id }, select: { id: true, guard_id: true } });
+      const initial = await tx.assignments.findUnique({ where: { id }, select: { id: true, guard_id: true, site_id: true } });
       if (!initial) throw new HttpError(404, 'Assignment not found.');
       const guardId = initial.guard_id;
       await lockGuardAndCheck(tx, guardId);
@@ -225,6 +228,10 @@ export async function updateAssignment({ actorId, assignmentId, input }) {
       assertNoConflict(conflicts, { start_date: startDate, end_date: endDate, shift }, id);
       await tx.assignments.update({ where: { id }, data: { ...input, site_id: siteId, shift_id: shiftId, start_date: startDate, end_date: endDate } });
       await tx.audit_logs.create({ data: { user_id: BigInt(actorId), action: 'ASSIGNMENT_UPDATED', entity_type: 'ASSIGNMENT', entity_id: id, details: { changedFields: Object.keys(input).sort() } } });
+      await notifyGuard(tx, guardId, { title: 'Assignment updated', message: 'One of your site and shift assignments has changed.' });
+      const currentSiteId = siteId;
+      await notifySiteTeam(tx, currentSiteId, { title: 'Guard assignment changed', message: 'A guard assignment for one of your sites has changed.' }, { excludedUserId: actorId });
+      if (initial.site_id !== undefined && initial.site_id !== null && BigInt(initial.site_id) !== BigInt(currentSiteId)) await notifySiteTeam(tx, initial.site_id, { title: 'Guard assignment changed', message: 'A guard assignment for one of your sites has changed.' }, { excludedUserId: actorId });
     });
   } catch (error) { mapRelationError(error); }
   return getAssignment({ role: 'ADMIN', id: actorId }, id.toString());
@@ -245,6 +252,7 @@ export async function endAssignment({ actorId, assignmentId, endDate }) {
     if (endDate > new Date(`${new Date().toISOString().slice(0, 10)}T00:00:00.000Z`)) throw new HttpError(400, 'End date cannot be in the future.');
     await tx.assignments.update({ where: { id }, data: { end_date: endDate, status: 'COMPLETED' } });
     await tx.audit_logs.create({ data: { user_id: BigInt(actorId), action: 'ASSIGNMENT_ENDED', entity_type: 'ASSIGNMENT', entity_id: id, details: { end_date: endDate.toISOString().slice(0, 10) } } });
+    await notifyGuard(tx, initial.guard_id, { title: 'Assignment ended', message: 'One of your guard assignments has ended.' });
   });
   return getAssignment({ role: 'ADMIN', id: actorId }, id.toString());
 }

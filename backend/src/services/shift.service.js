@@ -1,6 +1,7 @@
 import prisma from '../config/prisma.js';
 import { HttpError } from '../utils/http-error.js';
 import { parseAccountId } from '../validators/account.validator.js';
+import { notifyShiftGuards } from './notification.service.js';
 
 function minutes(value) {
   const [hours, mins, seconds = '00'] = value.split(':');
@@ -69,6 +70,7 @@ export async function updateShift({ actorId, shiftId, input }) {
     if (input.end_time) data.end_time = timeDate(input.end_time);
     await tx.shifts.update({ where: { id }, data });
     await tx.audit_logs.create({ data: { user_id: BigInt(actorId), action: 'SHIFT_UPDATED', entity_type: 'SHIFT', entity_id: id, details: { changedFields: Object.keys(input).sort() } } });
+    await notifyShiftGuards(tx, id, { title: 'Shift schedule changed', message: 'A shift used by one of your assignments has changed.' });
   });
   return getShift(id.toString());
 }
@@ -85,6 +87,7 @@ export async function updateShiftStatus({ actorId, shiftId, isActive }) {
     }
     await tx.shifts.update({ where: { id }, data: { is_active: isActive } });
     await tx.audit_logs.create({ data: { user_id: BigInt(actorId), action: 'SHIFT_STATUS_CHANGED', entity_type: 'SHIFT', entity_id: id, details: { from: current.is_active === true, to: isActive } } });
+    await notifyShiftGuards(tx, id, { title: 'Shift availability changed', message: isActive ? 'A shift in your schedule is active again.' : 'A shift in your schedule was deactivated. Contact your supervisor if you need assistance.' });
   });
   return getShift(id.toString());
 }

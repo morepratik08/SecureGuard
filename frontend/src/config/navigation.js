@@ -1,5 +1,5 @@
 import {
-  Activity, BriefcaseBusiness, CalendarDays, ClipboardCheck, FileBarChart,
+  Activity, Bell, BriefcaseBusiness, CalendarDays, ClipboardCheck, FileBarChart,
   ContactRound, FileText, LayoutDashboard, MapPin, Settings, Shield, Siren, Users,
   UserRoundCog, WalletCards,
 } from 'lucide-react'
@@ -25,8 +25,9 @@ export const NAV_ITEMS = [
   { label: 'Documents', path: '/documents', icon: FileText, roles: operations.concat('GUARD') },
   { label: 'Payroll', path: '/payroll', icon: WalletCards, roles: allAdmins.concat('GUARD') },
   { label: 'Invoices', path: '/invoices', icon: FileText, roles: allAdmins.concat('CLIENT') },
-  { label: 'Reports', path: '/reports', icon: FileBarChart, roles: operations.concat('CLIENT') },
-  { label: 'Settings', path: '/settings', icon: Settings, roles: ROLES },
+  { label: 'Reports', path: '/reports', icon: FileBarChart, roles: ROLES },
+  { label: 'Notifications', path: '/notifications', icon: Bell, roles: ROLES },
+  { label: 'Settings', path: '/settings', icon: Settings, roles: allAdmins },
 ]
 
 export const ROUTES = NAV_ITEMS.map(({ label, path, roles, icon }) => ({ label, path, roles, icon }))

@@ -1,5 +1,6 @@
 import prisma from '../config/prisma.js';
 import { HttpError } from '../utils/http-error.js';
+import { notifyGuard } from './notification.service.js';
 import { parseAccountId } from '../validators/account.validator.js';
 
 const DAY_MS = 86_400_000;
@@ -259,7 +260,7 @@ export async function verifyAttendance({ actorId, attendanceId }) {
   const supervisor = await supervisorProfile(actorId);
   await prisma.$transaction(async (tx) => {
     const rows = await tx.$queryRaw`
-      SELECT a.id, a.verified_by, a.status
+      SELECT a.id, a.guard_id, a.verified_by, a.status
       FROM attendance a JOIN sites s ON s.id = a.site_id
       WHERE a.id = ${id} AND s.supervisor_id = ${supervisor.id} FOR UPDATE
     `;
@@ -272,6 +273,7 @@ export async function verifyAttendance({ actorId, attendanceId }) {
       user_id: BigInt(actorId), action: 'ATTENDANCE_VERIFIED', entity_type: 'ATTENDANCE', entity_id: id,
       details: { status: row.status ?? 'PRESENT' },
     } });
+    await notifyGuard(tx, row.guard_id, { title: 'Attendance verified', message: 'Your attendance record has been verified by your supervisor.' });
   });
   return getAttendance({ id: actorId, role: 'SUPERVISOR' }, id.toString());
 }
@@ -327,6 +329,7 @@ export async function generateAbsences({ actor, attendanceDate }) {
           entity_type: 'ATTENDANCE', entity_id: row.id,
           details: { assignment_id: assignment.id.toString(), attendance_date: requestedDate },
         } });
+        if (!approvedLeave) await notifyGuard(tx, assignment.guard_id, { title: 'Absence recorded', message: `An absence was recorded for ${requestedDate}. Contact your supervisor if this is incorrect.` });
         created += 1;
       } catch (error) {
         if (error?.code === 'P2002') { skippedExisting += 1; continue; }

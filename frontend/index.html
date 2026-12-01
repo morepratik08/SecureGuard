@@ -6,6 +6,18 @@
     <meta name="theme-color" content="#101e35" />
     <meta name="description" content="SecureGuard workforce operations and security management." />
     <title>SecureGuard — Workforce Operations</title>
+    <script>
+      (() => {
+        let savedTheme = null
+        try { savedTheme = localStorage.getItem('secureguard.theme') } catch { /* Use system preference when storage is unavailable. */ }
+        const theme = savedTheme === 'light' || savedTheme === 'dark'
+          ? savedTheme
+          : (window.matchMedia?.('(prefers-color-scheme: dark)')?.matches ? 'dark' : 'light')
+        document.documentElement.dataset.theme = theme
+        document.documentElement.style.colorScheme = theme
+        document.querySelector('meta[name="theme-color"]')?.setAttribute('content', theme === 'dark' ? '#0d1118' : '#101e35')
+      })()
+    </script>
   </head>
   <body>
     <div id="root"></div>

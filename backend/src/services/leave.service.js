@@ -1,4 +1,5 @@
 import prisma from '../config/prisma.js';
+import { notifyAdmins, notifyGuard, notifyGuardSupervisors } from './notification.service.js';
 import { HttpError } from '../utils/http-error.js';
 import { parseAccountId } from '../validators/account.validator.js';
 
@@ -94,6 +95,9 @@ export async function applyLeave({ userId, input }) {
         user_id: actorId, action: 'LEAVE_REQUESTED', entity_type: 'LEAVE', entity_id: row.id,
         details: { start_date: dateText(input.start_date), end_date: dateText(input.end_date) },
       } });
+      const notice = { title: 'Leave request submitted', message: 'A guard submitted a leave request for review.' };
+      await notifyAdmins(tx, notice, actorId);
+      await notifyGuardSupervisors(tx, guard.id, notice);
     });
   } catch (error) {
     if (error?.code === 'P2002') throw new HttpError(409, 'A leave request already exists for this period.');
@@ -159,6 +163,10 @@ async function decideLeave({ actorId, leaveId, status }) {
       entity_type: 'LEAVE', entity_id: id,
       details: { guard_id: initial.guard_id.toString(), status },
     } });
+    await notifyGuard(tx, initial.guard_id, {
+      title: status === 'APPROVED' ? 'Leave request approved' : 'Leave request rejected',
+      message: status === 'APPROVED' ? 'Your leave request was approved.' : 'Your leave request was rejected.',
+    });
   });
   return getLeave({ id: actorId.toString(), role: 'ADMIN' }, id.toString());
 }

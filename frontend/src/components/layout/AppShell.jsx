@@ -22,6 +22,11 @@ export default function AppShell() {
       ?? (location.pathname.startsWith('/leaves/') ? NAV_ITEMS.find((item) => item.path === '/leaves') : null)
       ?? (location.pathname.startsWith('/incidents/') ? NAV_ITEMS.find((item) => item.path === '/incidents') : null)
       ?? (location.pathname.startsWith('/documents/') ? NAV_ITEMS.find((item) => item.path === '/documents') : null)
+      ?? (location.pathname.startsWith('/payroll/') ? NAV_ITEMS.find((item) => item.path === '/payroll') : null)
+      ?? (location.pathname.startsWith('/invoices/') ? NAV_ITEMS.find((item) => item.path === '/invoices') : null)
+      ?? (location.pathname.startsWith('/reports/') ? NAV_ITEMS.find((item) => item.path === '/reports') : null)
+      ?? (location.pathname.startsWith('/notifications/') ? NAV_ITEMS.find((item) => item.path === '/notifications') : null)
+      ?? (location.pathname.startsWith('/settings/') ? NAV_ITEMS.find((item) => item.path === '/settings') : null)
       ?? NAV_ITEMS[0],
     [location.pathname],
   )

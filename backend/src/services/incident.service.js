@@ -1,6 +1,7 @@
 import prisma from '../config/prisma.js';
 import { HttpError } from '../utils/http-error.js';
 import { parseAccountId } from '../validators/account.validator.js';
+import { notifySiteTeam } from './notification.service.js';
 
 const ADMIN_ROLES = new Set(['SUPER_ADMIN', 'ADMIN']);
 const TRANSITIONS = new Map([['OPEN', new Set(['INVESTIGATING'])], ['INVESTIGATING', new Set(['RESOLVED'])], ['RESOLVED', new Set(['CLOSED'])], ['CLOSED', new Set()]]);
@@ -121,20 +122,24 @@ export async function createIncident({ actor, input }) {
       user_id: BigInt(actor.id), action: 'INCIDENT_REPORTED', entity_type: 'INCIDENT', entity_id: row.id,
       details: { site_id: input.site_id.toString(), severity: input.severity, status: 'OPEN' },
     } });
+    await notifySiteTeam(tx, input.site_id, {
+      title: 'Incident reported', message: `A ${(input.severity ?? 'LOW').toLowerCase()} severity incident was reported at one of your sites.`,
+    }, { excludedUserId: actor.id });
     return row.id;
   });
   return getIncident(actor, result.toString());
 }
 
 async function scopedIncident(actor, id) {
-  const row = await prisma.incidents.findFirst({ where: { id, ...(await siteScope(actor)) }, select: { id: true } });
+  const row = await prisma.incidents.findFirst({ where: { id, ...(await siteScope(actor)) }, select: { id: true, site_id: true } });
   if (!row) throw new HttpError(404, 'Incident not found.');
+  return row;
 }
 
 export async function updateIncident({ actor, incidentId, input }) {
   if (!ADMIN_ROLES.has(actor.role) && actor.role !== 'SUPERVISOR') throw new HttpError(403, 'You are not authorized to update incidents.');
   const id = parseId(incidentId);
-  await scopedIncident(actor, id);
+  const scoped = await scopedIncident(actor, id);
   await prisma.$transaction(async (tx) => {
     const rows = await tx.$queryRaw`SELECT id FROM incidents WHERE id = ${id} FOR UPDATE`;
     if (!rows[0]) throw new HttpError(404, 'Incident not found.');
@@ -142,6 +147,7 @@ export async function updateIncident({ actor, incidentId, input }) {
     if (!await tx.incidents.findFirst({ where: { id, ...currentScope }, select: { id: true } })) throw new HttpError(404, 'Incident not found.');
     await tx.incidents.update({ where: { id }, data: input });
     await tx.audit_logs.create({ data: { user_id: BigInt(actor.id), action: 'INCIDENT_UPDATED', entity_type: 'INCIDENT', entity_id: id, details: { changedFields: Object.keys(input).sort() } } });
+    await notifySiteTeam(tx, scoped.site_id, { title: 'Incident updated', message: 'An incident for one of your sites was updated.' }, { excludedUserId: actor.id });
   });
   return getIncident(actor, id.toString());
 }
@@ -149,7 +155,7 @@ export async function updateIncident({ actor, incidentId, input }) {
 export async function updateIncidentStatus({ actor, incidentId, status }) {
   if (!ADMIN_ROLES.has(actor.role) && actor.role !== 'SUPERVISOR') throw new HttpError(403, 'You are not authorized to change incident status.');
   const id = parseId(incidentId);
-  await scopedIncident(actor, id);
+  const scoped = await scopedIncident(actor, id);
   await prisma.$transaction(async (tx) => {
     const rows = await tx.$queryRaw`SELECT id, status FROM incidents WHERE id = ${id} FOR UPDATE`;
     const incident = rows[0];
@@ -159,6 +165,7 @@ export async function updateIncidentStatus({ actor, incidentId, status }) {
     if (!TRANSITIONS.get(incident.status ?? 'OPEN')?.has(status)) throw new HttpError(409, 'Incident status transition is not permitted.');
     await tx.incidents.update({ where: { id }, data: { status } });
     await tx.audit_logs.create({ data: { user_id: BigInt(actor.id), action: 'INCIDENT_STATUS_CHANGED', entity_type: 'INCIDENT', entity_id: id, details: { from: incident.status ?? 'OPEN', to: status } } });
+    await notifySiteTeam(tx, scoped.site_id, { title: `Incident ${status.toLowerCase()}`, message: `An incident for one of your sites is now ${status.toLowerCase()}.` }, { excludedUserId: actor.id });
   });
   return getIncident(actor, id.toString());
 }

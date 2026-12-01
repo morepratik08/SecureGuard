@@ -34,6 +34,18 @@ import IncidentFormPage from './pages/IncidentFormPage.jsx'
 import IncidentDetailsPage from './pages/IncidentDetailsPage.jsx'
 import DocumentListPage from './pages/DocumentListPage.jsx'
 import DocumentDetailsPage from './pages/DocumentDetailsPage.jsx'
+import PayrollDashboardPage from './pages/PayrollDashboardPage.jsx'
+import SalaryListPage from './pages/SalaryListPage.jsx'
+import SalaryDetailsPage from './pages/SalaryDetailsPage.jsx'
+import PayrollGeneratePage from './pages/PayrollGeneratePage.jsx'
+import InvoiceListPage from './pages/InvoiceListPage.jsx'
+import InvoiceCreatePage from './pages/InvoiceCreatePage.jsx'
+import InvoiceDetailsPage from './pages/InvoiceDetailsPage.jsx'
+import PaymentHistoryPage from './pages/PaymentHistoryPage.jsx'
+import ReportsPage from './pages/ReportsPage.jsx'
+import NotificationsPage from './pages/NotificationsPage.jsx'
+import SettingsPage from './pages/SettingsPage.jsx'
+import { ThemeProvider } from './theme/ThemeProvider.jsx'
 import { ROUTES } from './config/navigation.js'
 
 const DashboardPage = lazy(() => import('./pages/DashboardPage.jsx'))
@@ -80,7 +92,18 @@ function AppRoutes() {
             <Route path="incidents/:incidentId" element={<ProtectedRoute roles={['SUPER_ADMIN', 'ADMIN', 'SUPERVISOR', 'GUARD', 'CLIENT']}><IncidentDetailsPage /></ProtectedRoute>} />
             <Route path="documents" element={<ProtectedRoute roles={['SUPER_ADMIN', 'ADMIN', 'SUPERVISOR', 'GUARD']}><DocumentListPage /></ProtectedRoute>} />
             <Route path="documents/:documentId" element={<ProtectedRoute roles={['SUPER_ADMIN', 'ADMIN', 'SUPERVISOR', 'GUARD']}><DocumentDetailsPage /></ProtectedRoute>} />
-            {ROUTES.filter((route) => !['/', '/employees', '/my-profile', '/clients', '/sites', '/assignments', '/shifts', '/attendance', '/leaves', '/incidents', '/documents'].includes(route.path)).map((route) => (
+            <Route path="payroll" element={<ProtectedRoute roles={['SUPER_ADMIN', 'ADMIN', 'GUARD']}><PayrollDashboardPage /></ProtectedRoute>} />
+            <Route path="payroll/salaries" element={<ProtectedRoute roles={['SUPER_ADMIN', 'ADMIN', 'GUARD']}><SalaryListPage /></ProtectedRoute>} />
+            <Route path="payroll/salaries/:salaryId" element={<ProtectedRoute roles={['SUPER_ADMIN', 'ADMIN', 'GUARD']}><SalaryDetailsPage /></ProtectedRoute>} />
+            <Route path="payroll/generate" element={<ProtectedRoute roles={['SUPER_ADMIN', 'ADMIN']}><PayrollGeneratePage /></ProtectedRoute>} />
+            <Route path="invoices" element={<ProtectedRoute roles={['SUPER_ADMIN', 'ADMIN', 'CLIENT']}><InvoiceListPage /></ProtectedRoute>} />
+            <Route path="invoices/new" element={<ProtectedRoute roles={['SUPER_ADMIN', 'ADMIN']}><InvoiceCreatePage /></ProtectedRoute>} />
+            <Route path="invoices/payments" element={<ProtectedRoute roles={['SUPER_ADMIN', 'ADMIN', 'CLIENT']}><PaymentHistoryPage /></ProtectedRoute>} />
+            <Route path="invoices/:invoiceId" element={<ProtectedRoute roles={['SUPER_ADMIN', 'ADMIN', 'CLIENT']}><InvoiceDetailsPage /></ProtectedRoute>} />
+            <Route path="reports" element={<ProtectedRoute roles={['SUPER_ADMIN', 'ADMIN', 'SUPERVISOR', 'GUARD', 'CLIENT']}><ReportsPage /></ProtectedRoute>} />
+            <Route path="notifications" element={<ProtectedRoute roles={['SUPER_ADMIN', 'ADMIN', 'SUPERVISOR', 'GUARD', 'CLIENT']}><NotificationsPage /></ProtectedRoute>} />
+            <Route path="settings" element={<ProtectedRoute roles={['SUPER_ADMIN', 'ADMIN']}><SettingsPage /></ProtectedRoute>} />
+            {ROUTES.filter((route) => !['/', '/employees', '/my-profile', '/clients', '/sites', '/assignments', '/shifts', '/attendance', '/leaves', '/incidents', '/documents', '/payroll', '/invoices', '/reports', '/notifications', '/settings'].includes(route.path)).map((route) => (
               <Route
                 key={route.path}
                 path={route.path.slice(1)}
@@ -103,9 +126,11 @@ function AppRoutes() {
 export default function App() {
   return (
     <BrowserRouter>
-      <AuthProvider>
-        <AppRoutes />
-      </AuthProvider>
+      <ThemeProvider>
+        <AuthProvider>
+          <AppRoutes />
+        </AuthProvider>
+      </ThemeProvider>
     </BrowserRouter>
   )
 }

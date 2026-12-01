@@ -2,6 +2,7 @@ import bcrypt from 'bcrypt';
 import { Prisma } from '@prisma/client';
 import prisma from '../config/prisma.js';
 import { HttpError } from '../utils/http-error.js';
+import { notifyAdmins } from './notification.service.js';
 import { normalizeEmail } from '../utils/normalize-email.js';
 import { parseUserId } from './auth.service.js';
 
@@ -136,6 +137,10 @@ export async function createAccount(input, { auditActorId } = {}) {
               : { role: input.role, employee_code: profile.employee_code },
           },
         });
+      }
+
+      if (input.role === 'GUARD') {
+        await notifyAdmins(tx, { title: 'Guard account created', message: 'A new guard account is ready for workforce management.' }, auditActorId);
       }
 
       return safeUser(user);
