@@ -38,7 +38,7 @@ function clientWhereFor(actor) {
   if (actor.role === 'CLIENT') return { user_id: BigInt(actor.id) };
   throw new HttpError(403, 'You are not authorized to access clients.');
 }
-function clientDetailsInclude() {
+function clientDetailsInclude(role) {
   return {
     users: { select: { id: true, name: true, email: true, created_at: true, is_active: true } },
     sites: {
@@ -48,7 +48,11 @@ function clientDetailsInclude() {
         assignments: { where: { status: 'ACTIVE' }, select: { guard_id: true } },
       },
     },
-    invoices: { orderBy: { issue_date: 'desc' }, take: 10, select: { id: true, invoice_number: true, issue_date: true, due_date: true, total_amount: true, status: true } },
+    invoices: {
+      ...(role === 'CLIENT' ? { where: { status: { not: 'DRAFT' } } } : {}),
+      orderBy: { issue_date: 'desc' }, take: 10,
+      select: { id: true, invoice_number: true, issue_date: true, due_date: true, total_amount: true, status: true },
+    },
     _count: { select: { sites: true } },
   };
 }
@@ -76,14 +80,14 @@ export async function listClients(actor, filters) {
 export async function getClient(actor, value) {
   const id = parseAccountId(value);
   if (!id) throw new HttpError(400, 'A valid client ID is required.');
-  const client = await prisma.clients.findFirst({ where: { id, ...clientWhereFor(actor) }, include: clientDetailsInclude() });
+  const client = await prisma.clients.findFirst({ where: { id, ...clientWhereFor(actor) }, include: clientDetailsInclude(actor.role) });
   if (!client) throw new HttpError(404, 'Client not found.');
   return safeClient(client, { includeRelations: true });
 }
 
 export async function getMyClient(actor) {
   if (actor.role !== 'CLIENT') throw new HttpError(403, 'Client profile access is restricted.');
-  const client = await prisma.clients.findUnique({ where: { user_id: BigInt(actor.id) }, include: clientDetailsInclude() });
+  const client = await prisma.clients.findUnique({ where: { user_id: BigInt(actor.id) }, include: clientDetailsInclude(actor.role) });
   if (!client) throw new HttpError(404, 'Client not found.');
   return safeClient(client, { includeRelations: true });
 }

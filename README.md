@@ -22,8 +22,8 @@ SecureGuard is a full-stack workforce management platform designed to simplify s
 - bcrypt
 
 ### Integrations
-- Razorpay – Client invoice payments
-- Cloudinary – Document and image storage
+- Razorpay – Planned for client invoice payments
+- Cloudinary – Planned for private document storage
 
 ## Project Structure
 
@@ -56,13 +56,22 @@ SecureGuard/
 - [x] Account provisioning
 - [x] Password management
 - [x] Initial automated authentication tests
-- [ ] User and employee management
-- [ ] Client and site management
-- [ ] Shift and assignment management
-- [ ] Attendance and leave management
-- [ ] Payroll and invoicing
-- [ ] Dashboard and reporting
-- [ ] Production deployment
+- [x] Employee management
+- [x] Client and site management
+- [x] Shift scheduling and guard assignments
+- [x] Attendance and leave management
+- [x] Incident reporting and status history
+- [x] Employee document records and verification
+- [x] Live dashboard summaries and role-scoped attendance and incident reports
+- [x] Monthly salary drafts, approvals, and manual recording of guard payments
+- [x] Invoice drafts, issuance, and client access to issued invoices
+
+## Remaining Work
+
+- [ ] **Client payments** — Add Razorpay checkout and payment webhook handling.
+- [ ] **Private document storage** — Configure Cloudinary for private storage and enable authorized uploads and downloads with file type and size validation.
+- [ ] **Production deployment** — Set up hosting, production environment configuration, and database provisioning. Verify the deployed frontend and API.
+- [ ] **Release verification** — Run the MySQL integration suites against a dedicated test database and verify the main workflows across user roles.
 
 ## Local Development
 

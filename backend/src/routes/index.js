@@ -1,3 +1,4 @@
+
 import { Router } from 'express';
 import accountRoutes from './account.routes.js';
 import authRoutes from './auth.routes.js';
@@ -19,6 +20,7 @@ import paymentRoutes from './payment.routes.js';
 import analyticsRoutes from './analytics.routes.js';
 import reportRoutes from './report.routes.js';
 import notificationRoutes from './notification.routes.js';
+import operationsRoutes from './operations.routes.js';
 
 const router = Router();
 
@@ -34,6 +36,7 @@ router.use('/attendance', attendanceRoutes);
 router.use('/leaves', leaveRoutes);
 router.use('/incidents', incidentRoutes);
 router.use('/documents', documentRoutes);
+
 router.use('/salaries', salaryRoutes);
 router.use('/payroll', payrollRoutes);
 router.use('/invoices', invoiceRoutes);
@@ -41,6 +44,9 @@ router.use('/payments', paymentRoutes);
 router.use('/dashboard', analyticsRoutes);
 router.use('/reports', reportRoutes);
 router.use('/notifications', notificationRoutes);
+
+router.use(operationsRoutes);
+
 router.use(healthRoutes);
 
 export default router;
